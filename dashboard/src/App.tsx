@@ -87,20 +87,6 @@ export default function App() {
   });
   const actual = [...actualByTime.values()].sort((a, b) => a.open_time - b.open_time);
 
-  const recentStartTime = recentPredicted.length > 0 ? recentPredicted[0].open_time : Number.MAX_SAFE_INTEGER;
-  const historyCloseByTime = new Map<number, number>();
-  sortedByContextTimeDesc.slice(1).forEach((record) => {
-    const predictedCandles = JSON.parse(record.predictedJson) as OhlcvCandle[];
-    predictedCandles.forEach((candle) => {
-      if (candle.open_time < recentStartTime && !historyCloseByTime.has(candle.open_time)) {
-        historyCloseByTime.set(candle.open_time, candle.close);
-      }
-    });
-  });
-  const historicalPredictedLine = [...historyCloseByTime.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([open_time, close]) => ({ open_time, close }));
-
   // Build prediction batches for hover overlay: sorted by contextEndTime ascending
   const predictedBatches = sortedByContextTimeDesc
     .map((record) => ({
@@ -157,10 +143,6 @@ export default function App() {
           Latest forecast 10 candles (down)
         </span>
         <span className="flex items-center gap-2">
-          <span className="w-5 h-0.5 bg-blue-300 inline-block" />
-          Older forecasts (line)
-        </span>
-        <span className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-sm border border-sky-300 bg-sky-300/30 inline-block" />
           Hover ghost forecast
         </span>
@@ -175,7 +157,6 @@ export default function App() {
         <CandleChart
           actual={actual}
           recentPredicted={recentPredicted}
-          historicalPredictedLine={historicalPredictedLine}
           predictedBatches={predictedBatches}
           onLoadMore={loadMore}
           loadingMore={loadingMore}

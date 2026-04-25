@@ -5,17 +5,11 @@ import {
   type ISeriesApi,
   type CandlestickData,
   type MouseEventParams,
-  type LineData,
   type Time,
   ColorType,
   CrosshairMode,
 } from 'lightweight-charts';
 import type { OhlcvCandle } from '../types';
-
-export interface ForecastLinePoint {
-  open_time: number;
-  close: number;
-}
 
 interface PredictedBatch {
   contextEndTime: number;
@@ -25,7 +19,6 @@ interface PredictedBatch {
 interface Props {
   actual: OhlcvCandle[];
   recentPredicted: OhlcvCandle[];
-  historicalPredictedLine: ForecastLinePoint[];
   predictedBatches: PredictedBatch[];
   onLoadMore?: () => void;
   loadingMore?: boolean;
@@ -41,17 +34,9 @@ function toBar(c: OhlcvCandle): CandlestickData {
   };
 }
 
-function toLine(point: ForecastLinePoint): LineData {
-  return {
-    time: (point.open_time / 1000) as Time,
-    value: point.close,
-  };
-}
-
 export default function CandleChart({
   actual,
   recentPredicted,
-  historicalPredictedLine,
   predictedBatches,
   onLoadMore,
   loadingMore,
@@ -60,7 +45,6 @@ export default function CandleChart({
   const chartRef = useRef<IChartApi | null>(null);
   const actualSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const recentPredictedSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
-  const historicalPredictedLineRef = useRef<ISeriesApi<'Line'> | null>(null);
   const hoverPredictedSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const predictedBatchesRef = useRef<PredictedBatch[]>([]);
   const hasFitRef = useRef(false);
@@ -118,13 +102,6 @@ export default function CandleChart({
       borderDownColor: '#f472b6',
       wickUpColor: '#38bdf8',
       wickDownColor: '#f472b6',
-    });
-
-    historicalPredictedLineRef.current = chart.addLineSeries({
-      color: '#93c5fd',
-      lineWidth: 2,
-      lastValueVisible: false,
-      priceLineVisible: false,
     });
 
     hoverPredictedSeriesRef.current = chart.addCandlestickSeries({
@@ -212,16 +189,15 @@ export default function CandleChart({
 
   // Update data
   useEffect(() => {
-    if (!actualSeriesRef.current || !recentPredictedSeriesRef.current || !historicalPredictedLineRef.current) return;
+    if (!actualSeriesRef.current || !recentPredictedSeriesRef.current) return;
     actualSeriesRef.current.setData(actual.map(toBar));
     recentPredictedSeriesRef.current.setData(recentPredicted.map(toBar));
-    historicalPredictedLineRef.current.setData(historicalPredictedLine.map(toLine));
     // Fit content only on first data load so scroll position isn't reset when loadMore appends
     if (!hasFitRef.current && actual.length > 0) {
       chartRef.current?.timeScale().fitContent();
       hasFitRef.current = true;
     }
-  }, [actual, recentPredicted, historicalPredictedLine]);
+  }, [actual, recentPredicted]);
 
   useEffect(() => {
     predictedBatchesRef.current = predictedBatches;

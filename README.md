@@ -20,9 +20,9 @@ docker compose up --build
 
 | Service | URL |
 |---|---|
-| Predict Engine (FastAPI) | http://localhost:8000 |
-| Trading Agent API | http://localhost:3001 |
-| Dashboard | http://localhost:8080 |
+| Predict Engine (FastAPI) | http://localhost:1108 |
+| Trading Agent API | http://localhost:1131 |
+| Dashboard | http://localhost:1180 |
 
 ---
 

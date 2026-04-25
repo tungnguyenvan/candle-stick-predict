@@ -5,7 +5,7 @@ services:
       context: ./predict-engine
     container_name: predict-engine
     ports:
-      - "8000:8000"
+      - "1108:8000"
     environment:
       KRONOS_MODEL: "NeoQuasar/Kronos-small"
       KRONOS_TOKENIZER: "NeoQuasar/Kronos-Tokenizer-base"
@@ -25,7 +25,7 @@ services:
       context: ./trading-agent
     container_name: trading-agent
     ports:
-      - "3001:3001"
+      - "1131:3001"
     environment:
       DATABASE_URL: "file:./db/candle_predict.db"
       PREDICT_ENGINE_URL: "http://predict-engine:8000"
@@ -50,7 +50,7 @@ services:
       context: ./dashboard
     container_name: dashboard
     ports:
-      - "8080:80"
+      - "1180:80"
     depends_on:
       trading-agent:
         condition: service_healthy
