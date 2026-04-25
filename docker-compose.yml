@@ -1,0 +1,59 @@
+services:
+  # ─── 1. Python Predict Engine ──────────────────────────────────────────────
+  predict-engine:
+    build:
+      context: ./predict-engine
+    container_name: predict-engine
+    ports:
+      - "8000:8000"
+    environment:
+      KRONOS_MODEL: "NeoQuasar/Kronos-small"
+      KRONOS_TOKENIZER: "NeoQuasar/Kronos-Tokenizer-base"
+    volumes:
+      # Cache HuggingFace model weights between restarts
+      - ./data/hf_cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ─── 2. TypeScript Trading Agent ───────────────────────────────────────────
+  trading-agent:
+    build:
+      context: ./trading-agent
+    container_name: trading-agent
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: "file:./db/candle_predict.db"
+      PREDICT_ENGINE_URL: "http://predict-engine:8000"
+      SYMBOL: "BTC/USDT"
+      TIMEFRAME: "5m"
+      PORT: "3001"
+    volumes:
+      - ./data/agent_db:/app/prisma/db
+    depends_on:
+      predict-engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ─── 3. React Dashboard ────────────────────────────────────────────────────
+  dashboard:
+    build:
+      context: ./dashboard
+    container_name: dashboard
+    ports:
+      - "8080:80"
+    depends_on:
+      trading-agent:
+        condition: service_healthy
+    restart: unless-stopped
+
+# volumes are now bind-mounted to ./data/ on the host

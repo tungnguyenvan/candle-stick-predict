@@ -1,0 +1,26 @@
+// Prisma schema for SQLite storage
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Prediction {
+  id              Int      @id @default(autoincrement())
+  createdAt       DateTime @default(now())
+  // The open_time of the LAST historical candle used as context
+  contextEndTime  BigInt
+  // Serialised array of last 30 context (historical) candles used as input (JSON string)
+  contextJson     String   @default("[]")
+  // Serialised array of 10 predicted candles (JSON string)
+  predictedJson   String
+  // Serialised array of actual candles fetched after the fact (JSON string, nullable)
+  actualJson      String?
+  mae             Float?
+  rmse            Float?
+  validated       Boolean  @default(false)
+}
